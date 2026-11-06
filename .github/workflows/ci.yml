@@ -1,0 +1,57 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+# Minimum permissions: this workflow only reads the repository.
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  # Superseded PR runs are cancelled; pushes to main always run to completion.
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  quality:
+    name: quality
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Install uv
+        uses: astral-sh/setup-uv@v6
+        with:
+          # Must match [tool.uv].required-version in pyproject.toml.
+          version: "0.12.13"
+          enable-cache: true
+          cache-dependency-glob: "uv.lock"
+
+      - name: Install Python
+        # Respects .python-version (3.12.x) and installs uv's managed CPython.
+        run: uv python install
+
+      - name: Install dependencies
+        # The lint/test tools live in the `dev` dependency group, so do NOT
+        # pass --no-dev here; `uv sync --locked` installs both groups.
+        run: uv sync --locked
+
+      - name: Lint
+        run: uv run ruff check .
+
+      - name: Check formatting
+        run: uv run ruff format --check .
+
+      - name: Type check
+        run: uv run mypy src/reporelay
+
+      - name: Unit tests
+        # Integration/e2e tests require PostgreSQL and the Tailscale sandbox,
+        # which are not available on GitHub-hosted runners.
+        run: uv run pytest tests/unit/ -q

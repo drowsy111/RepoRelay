@@ -1,0 +1,28 @@
+name: reporelay-phase1-test
+
+services:
+  postgres:
+    image: postgres:16.15@sha256:5db6dac2ef5dcff512f4f00a009c3c332b9f2f28f24277175bf3e4a3d02ef83a
+    pull_policy: never
+    environment:
+      POSTGRES_DB: reporelay_phase1_test
+      POSTGRES_USER: reporelay_test_admin
+      POSTGRES_PASSWORD_FILE: /run/secrets/postgres_password
+    ports:
+      - "127.0.0.1:${POSTGRES_PORT:-55432}:5432"
+    volumes:
+      - postgres_test_data:/var/lib/postgresql/data
+    secrets:
+      - postgres_password
+    healthcheck:
+      test: ["CMD-SHELL", 'pg_isready -U "$${POSTGRES_USER}" -d "$${POSTGRES_DB}"']
+      interval: 5s
+      timeout: 3s
+      retries: 12
+
+volumes:
+  postgres_test_data:
+
+secrets:
+  postgres_password:
+    file: "${POSTGRES_PASSWORD_SECRET_FILE:?Set the path to the test database password file}"

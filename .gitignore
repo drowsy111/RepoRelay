@@ -1,0 +1,14 @@
+.venv/
+.uv-cache/
+.env
+.env.*
+!.env.example
+secrets/
+/deploy/postgres_password.txt
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+
